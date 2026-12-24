@@ -371,11 +371,14 @@ struct FullPlayerView: View {
                             Label("Guide", systemImage: "list.bullet")
                                 .font(.caption.weight(.bold))
                                 .lineLimit(1)
-                                .frame(maxWidth: .infinity)
+                                .fixedSize()
+                                .padding(.horizontal, 8)
                                 .padding(.vertical, 6)
                         }
                         .buttonStyle(.glass)
                     }
+
+                    Spacer(minLength: 0)
 
                     Button {
                         player.toggleMute()
@@ -394,7 +397,8 @@ struct FullPlayerView: View {
                         Label(player.aspectMode.rawValue, systemImage: "aspectratio")
                             .font(.caption.weight(.bold))
                             .lineLimit(1)
-                            .frame(maxWidth: .infinity)
+                            .fixedSize()
+                            .padding(.horizontal, 8)
                             .padding(.vertical, 6)
                     }
                     .buttonStyle(.glass)
@@ -405,7 +409,8 @@ struct FullPlayerView: View {
                         Label("CC", systemImage: "captions.bubble")
                             .font(.caption.weight(.bold))
                             .lineLimit(1)
-                            .frame(maxWidth: .infinity)
+                            .fixedSize()
+                            .padding(.horizontal, 8)
                             .padding(.vertical, 6)
                     }
                     .buttonStyle(.glass)

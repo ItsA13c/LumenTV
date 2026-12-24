@@ -4,6 +4,19 @@ A feature-rich, native **iOS 26 Liquid Glass** IPTV streamer built with SwiftUI,
 
 > **Requirements:** iOS **26.0+** (iPhone & iPad, `arm64`)
 
+## Screenshots (iPhone 17 Pro • iOS 26 Simulator CI)
+
+<p align="center">
+  <img src="docs/screenshots/01_live_home.jpg" width="240" alt="Live Home" />
+  <img src="docs/screenshots/02_channels_grid.jpg" width="240" alt="Channels Grid" />
+  <img src="docs/screenshots/04_epg_guide.jpg" width="240" alt="TV Guide EPG" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/05_library.jpg" width="240" alt="Library & Sources" />
+  <img src="docs/screenshots/07_xtream_login.jpg" width="240" alt="Xtream Codes Login" />
+  <img src="docs/screenshots/09_player_hud.jpg" width="240" alt="Full-Screen Liquid Glass Player" />
+</p>
+
 ## Features
 
 ### Native iOS 26 Liquid Glass Design
