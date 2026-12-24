@@ -135,7 +135,7 @@ struct ChannelDetailSheet: View {
                                             VStack(alignment: .leading, spacing: 2) {
                                                 Text(prog.timeRangeText)
                                                     .font(.caption.weight(.semibold).monospacedDigit())
-                                                    .foregroundStyle(prog.isLive() ? .tint : .secondary)
+                                                    .foregroundStyle(prog.isLive() ? store.settings.accentTheme.color : .secondary)
                                                 Text(prog.title)
                                                     .font(.subheadline.weight(.semibold))
                                                 if let desc = prog.descriptionText {
