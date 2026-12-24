@@ -29,7 +29,7 @@ xcuserdata/
 .idea/
 
 # CI Artifacts (local downloads)
-screenshots/
-artifacts/
+/screenshots/
+/artifacts/
 __pycache__/
 *.pyc
