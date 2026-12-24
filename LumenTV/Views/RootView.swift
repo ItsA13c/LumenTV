@@ -52,10 +52,6 @@ struct RootView: View {
                     }
                 }
             }
-            .searchable(text: $searchText, prompt: "Channels, shows, or categories")
-            .onSubmit(of: .search) {
-                store.addRecentSearch(searchText)
-            }
 
             // Floating Liquid Glass toast banner
             if let toast = store.activeToast {

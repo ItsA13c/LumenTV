@@ -31,8 +31,6 @@ targets:
       - path: LumenTV
         excludes:
           - "**/*.md"
-    info:
-      path: LumenTV/App/Info.plist
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: cc.itsa13c.LumenTV

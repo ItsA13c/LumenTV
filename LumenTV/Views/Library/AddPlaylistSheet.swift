@@ -249,7 +249,7 @@ struct AddPlaylistSheet: View {
                 case .success(let url):
                     let scoped = url.startAccessingSecurityScopedResource()
                     defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                    if let text = try? String(contentsOf: url, encoding: .utf8) ?? String(contentsOf: url, encoding: .isoLatin1) {
+                    if let text = (try? String(contentsOf: url, encoding: .utf8)) ?? (try? String(contentsOf: url, encoding: .isoLatin1)) {
                         rawText = text
                         if name.isEmpty { name = url.deletingPathExtension().lastPathComponent }
                     } else {

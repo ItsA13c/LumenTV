@@ -7,46 +7,47 @@ struct MiniPlayerAccessory: View {
     var body: some View {
         let currentProg = player.currentChannel.flatMap { store.currentProgram(for: $0) }
 
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             if let ch = player.currentChannel {
-                ChannelLogoView(channel: ch, size: 36, cornerRadius: 9)
+                ChannelLogoView(channel: ch, size: 32, cornerRadius: 8)
             } else {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
                     .fill(Color.accentColor.gradient)
-                    .frame(width: 36, height: 36)
+                    .frame(width: 32, height: 32)
                     .overlay(
                         Image(systemName: "film")
-                            .font(.subheadline.weight(.semibold))
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(.white)
                     )
             }
 
             VStack(alignment: .leading, spacing: 1) {
-                HStack(spacing: 6) {
+                HStack(spacing: 5) {
                     if player.currentChannel != nil {
                         Circle()
                             .fill(.red)
-                            .frame(width: 6, height: 6)
+                            .frame(width: 5, height: 5)
                     }
                     Text(player.activeTitle)
-                        .font(.subheadline.weight(.semibold))
+                        .font(.footnote.weight(.semibold))
                         .lineLimit(1)
                 }
                 Text(currentProg?.title ?? player.activeSubtitle)
-                    .font(.caption)
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+            .layoutPriority(1)
 
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
 
-            HStack(spacing: 6) {
+            HStack(spacing: 2) {
                 Button {
                     player.togglePlayPause()
                 } label: {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.body.weight(.semibold))
-                        .frame(width: 32, height: 32)
+                        .font(.subheadline.weight(.semibold))
+                        .frame(width: 28, height: 28)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -56,8 +57,8 @@ struct MiniPlayerAccessory: View {
                     player.toggleMute()
                 } label: {
                     Image(systemName: player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
-                        .font(.subheadline.weight(.semibold))
-                        .frame(width: 30, height: 30)
+                        .font(.footnote.weight(.semibold))
+                        .frame(width: 28, height: 28)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
@@ -67,17 +68,17 @@ struct MiniPlayerAccessory: View {
                     player.stop()
                 } label: {
                     Image(systemName: "xmark")
-                        .font(.caption.weight(.bold))
+                        .font(.caption2.weight(.bold))
                         .foregroundStyle(.secondary)
-                        .frame(width: 28, height: 28)
+                        .frame(width: 24, height: 24)
                         .contentShape(Circle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Close mini player")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 5)
         .contentShape(Rectangle())
         .onTapGesture {
             player.isFullScreenPresented = true

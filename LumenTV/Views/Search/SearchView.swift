@@ -116,6 +116,10 @@ struct SearchView: View {
                 .contentMargins(.bottom, 110, for: .scrollContent)
             }
             .navigationTitle("Search")
+            .searchable(text: $searchText, placement: .navigationBarDrawer(displayMode: .always), prompt: "Channels, shows, or categories")
+            .onSubmit(of: .search) {
+                store.addRecentSearch(searchText)
+            }
         }
     }
 }

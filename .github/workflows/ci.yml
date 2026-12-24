@@ -142,6 +142,10 @@ jobs:
           test -d "$APP_PATH"
           MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP_PATH/Info.plist")
           echo "MinimumOSVersion: $MIN_OS"
+          echo "UILaunchScreen check:"
+          /usr/libexec/PlistBuddy -c "Print :UILaunchScreen" "$APP_PATH/Info.plist"
+          echo "UIBackgroundModes check:"
+          /usr/libexec/PlistBuddy -c "Print :UIBackgroundModes" "$APP_PATH/Info.plist"
           file "$APP_PATH/LumenTV"
           lipo -info "$APP_PATH/LumenTV"
           mkdir -p build/ipa/Payload

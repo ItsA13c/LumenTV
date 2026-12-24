@@ -65,22 +65,25 @@ final class LumenTVScreenshotTests: XCTestCase {
         sleep(1)
         attachScreenshot(name: "08_search")
 
-        // Return to Live and open Full Player via Watch Now
+        // Return to Live and open Full Player via Watch Now (or MiniPlayerAccessory)
         tapTab(app, labels: ["Live"])
         sleep(1)
-        let watchNow = app.buttons["Watch Now"]
-        if watchNow.waitForExistence(timeout: 3) {
+        let watchNow = app.buttons["Watch Now"].firstMatch
+        let miniPlayer = app.otherElements["MiniPlayerAccessory"].firstMatch
+        if watchNow.waitForExistence(timeout: 3) && watchNow.isHittable {
             watchNow.tap()
-            sleep(2)
-            attachScreenshot(name: "09_player_hud")
+        } else if miniPlayer.waitForExistence(timeout: 3) {
+            miniPlayer.tap()
+        }
+        sleep(2)
+        attachScreenshot(name: "09_player_hud")
 
-            // Toggle stream telemetry overlay
-            let infoBtn = app.buttons["Stream Telemetry"]
-            if infoBtn.waitForExistence(timeout: 2) {
-                infoBtn.tap()
-                sleep(1)
-                attachScreenshot(name: "10_player_telemetry")
-            }
+        // Toggle stream telemetry overlay
+        let infoBtn = app.buttons["Stream Telemetry"].firstMatch
+        if infoBtn.waitForExistence(timeout: 3) {
+            infoBtn.tap()
+            sleep(1)
+            attachScreenshot(name: "10_player_telemetry")
         }
     }
 

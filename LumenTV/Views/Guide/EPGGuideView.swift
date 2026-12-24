@@ -175,23 +175,23 @@ struct EPGGuideView: View {
                             .padding(.bottom, 120)
                         }
                     }
-
-                    // Floating Liquid Glass "Now" Button
-                    Button {
-                        guideStart = Self.roundedStart()
-                        scrollToNowTrigger += 1
-                    } label: {
-                        Label("Now", systemImage: "clock.fill")
-                            .font(.subheadline.weight(.bold))
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                    }
-                    .buttonStyle(.glassProminent)
-                    .padding(.trailing, 18)
-                    .padding(.bottom, 108)
                 }
             }
             .navigationTitle("TV Guide")
+            .toolbar {
+                if !store.visibleChannels.isEmpty {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            guideStart = Self.roundedStart()
+                            scrollToNowTrigger += 1
+                        } label: {
+                            Label("Now", systemImage: "clock.fill")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .accessibilityLabel("Jump to Now")
+                    }
+                }
+            }
             .sheet(item: $selectedProgramItem) { item in
                 ProgramDetailSheet(program: item.program, channel: item.channel)
             }

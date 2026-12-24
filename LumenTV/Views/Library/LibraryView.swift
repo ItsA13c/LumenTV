@@ -19,26 +19,28 @@ struct LibraryView: View {
                 List {
                     // Quick Actions
                     Section {
-                        GlassEffectContainer(spacing: 10) {
-                            HStack(spacing: 10) {
-                                Button {
-                                    addPlaylistMode = .xtream
-                                    showAddPlaylist = true
-                                } label: {
-                                    Label("Xtream Login", systemImage: "server.rack")
-                                        .font(.subheadline.weight(.bold))
-                                        .frame(maxWidth: .infinity)
-                                        .padding(.vertical, 6)
-                                }
-                                .buttonStyle(.glassProminent)
+                        VStack(spacing: 10) {
+                            Button {
+                                addPlaylistMode = .xtream
+                                showAddPlaylist = true
+                            } label: {
+                                Label("Xtream Login", systemImage: "server.rack")
+                                    .font(.headline)
+                                    .lineLimit(1)
+                                    .frame(maxWidth: .infinity)
+                                    .padding(.vertical, 8)
+                            }
+                            .buttonStyle(.glassProminent)
 
+                            HStack(spacing: 10) {
                                 Button {
                                     addPlaylistMode = .m3uURL
                                     showAddPlaylist = true
                                 } label: {
-                                    Label("M3U", systemImage: "plus.circle")
-                                        .font(.subheadline.weight(.bold))
-                                        .padding(.horizontal, 6)
+                                    Label("Add M3U", systemImage: "plus.circle")
+                                        .font(.subheadline.weight(.semibold))
+                                        .lineLimit(1)
+                                        .frame(maxWidth: .infinity)
                                         .padding(.vertical, 6)
                                 }
                                 .buttonStyle(.glass)
@@ -46,17 +48,17 @@ struct LibraryView: View {
                                 Button {
                                     showQuickStream = true
                                 } label: {
-                                    Image(systemName: "link")
-                                        .font(.subheadline.weight(.bold))
-                                        .padding(.horizontal, 4)
+                                    Label("Play URL", systemImage: "link")
+                                        .font(.subheadline.weight(.semibold))
+                                        .lineLimit(1)
+                                        .frame(maxWidth: .infinity)
                                         .padding(.vertical, 6)
                                 }
                                 .buttonStyle(.glass)
-                                .accessibilityLabel("Play Direct URL")
                             }
                         }
                         .listRowBackground(Color.clear)
-                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 8, trailing: 16))
                     }
 
                     // Collections
