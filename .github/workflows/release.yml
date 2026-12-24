@@ -1,0 +1,152 @@
+name: Release Unsigned IPA
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (without leading v, e.g. 1.0.0)"
+        required: true
+        default: "1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build, Test, Package & Publish Unsigned IPA
+    runs-on: macos-26
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Determine Version & Tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+            TAG="v${VERSION#v}"
+            VERSION="${VERSION#v}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+          fi
+          BUILD_NUM="${{ github.run_number }}"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "build=$BUILD_NUM" >> "$GITHUB_OUTPUT"
+          echo "Releasing LumenTV $VERSION ($TAG, build $BUILD_NUM)"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Run Unit Tests (Release Gate)
+        run: |
+          SIM_UDID=$(python3 - << 'EOF'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]))
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS-26" in runtime or "iOS 26" in runtime:
+                  for d in devices:
+                      if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                          candidates.append((runtime, d["name"], d["udid"]))
+          if not candidates:
+              sys.exit("No iOS 26 iPhone simulator found")
+          print(candidates[-1][2])
+          EOF
+          )
+          xcodebuild test \
+            -project LumenTV.xcodeproj \
+            -scheme LumenTV \
+            -destination "platform=iOS Simulator,id=${SIM_UDID}" \
+            -derivedDataPath build/DerivedDataSim \
+            -only-testing:LumenTVTests
+
+      - name: Build Unsigned Generic iOS Release
+        run: |
+          xcodebuild build \
+            -project LumenTV.xcodeproj \
+            -scheme LumenTV \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedDataDevice \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="${{ steps.meta.outputs.version }}" \
+            CURRENT_PROJECT_VERSION="${{ steps.meta.outputs.build }}"
+
+      - name: Verify App & Package Unsigned IPA
+        run: |
+          APP_PATH="build/DerivedDataDevice/Build/Products/Release-iphoneos/LumenTV.app"
+          test -d "$APP_PATH"
+          MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP_PATH/Info.plist")
+          APP_VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist")
+          BUNDLE_ID=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP_PATH/Info.plist")
+          echo "Bundle ID: $BUNDLE_ID | Version: $APP_VER | MinimumOSVersion: $MIN_OS"
+          test "$MIN_OS" = "26.0"
+          lipo -info "$APP_PATH/LumenTV"
+
+          IPA_NAME="LumenTV-${{ steps.meta.outputs.version }}-unsigned.ipa"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -qry "../${IPA_NAME}" Payload
+          cd ..
+          shasum -a 256 "${IPA_NAME}" > "${IPA_NAME}.sha256"
+          ls -lh "${IPA_NAME}" "${IPA_NAME}.sha256"
+
+          echo "ipa_name=${IPA_NAME}" >> "$GITHUB_OUTPUT"
+
+          cat << 'EOF' > RELEASE_NOTES.md
+          ## LumenTV __TAG__ — iOS 26 Liquid Glass IPTV Streamer
+
+          Built **unsigned** for **generic/platform=iOS** (`arm64`, MinimumOSVersion **26.0**).
+
+          ### Artifact
+          - `__IPA_NAME__` (unsigned `.ipa` containing `Payload/LumenTV.app`)
+          - `__IPA_NAME__.sha256` (SHA-256 checksum)
+
+          ### Sideloading
+          Install using your preferred signer:
+          - **SideStore / AltStore**
+          - **Feather / ESign**
+          - **TrollStore** (on supported versions)
+          - **LiveContainer**
+
+          ### Highlights
+          - Native **iOS 26 Liquid Glass** interface (`glassEffect`, `GlassEffectContainer`, `tabViewBottomAccessory`, `tabBarMinimizeBehavior(.onScrollDown)`, `Tab(role: .search)`)
+          - **M3U / M3U8** playlist import (URL, local file, raw paste) with `#EXTVLCOPT` & pipe HTTP headers
+          - **Xtream Codes API** sync (Live TV, VOD movies, account info, Keychain-secured credentials)
+          - **XMLTV EPG** parser (plain `.xml` & gzipped `.xml.gz`), timeline guide, Now/Next, local show reminders
+          - **AVPlayer** engine with PiP, AirPlay, swipe zapping, aspect ratio, audio/subtitle tracks, sleep timer, telemetry overlay, auto-retry
+          - **External Player Handoff** (VLC, Infuse, Outplayer, VidHub, Safari) for raw `.ts` or exotic codecs
+          EOF
+          sed -i '' "s|__TAG__|${{ steps.meta.outputs.tag }}|g; s|__IPA_NAME__|${IPA_NAME}|g" RELEASE_NOTES.md
+        id: pkg
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          IPA="build/${{ steps.pkg.outputs.ipa_name }}"
+          SHA="${IPA}.sha256"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$IPA" "$SHA" --clobber
+          else
+            gh release create "$TAG" "$IPA" "$SHA" \
+              --title "LumenTV $TAG" \
+              --notes-file build/RELEASE_NOTES.md \
+              --latest
+          fi

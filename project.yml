@@ -1,0 +1,81 @@
+name: LumenTV
+options:
+  bundleIdPrefix: cc.itsa13c
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "26.0"
+  generateEmptyDirectories: true
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "26.0"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: minimal
+    TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: NO
+    ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+targets:
+  LumenTV:
+    type: application
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: LumenTV
+        excludes:
+          - "**/*.md"
+    info:
+      path: LumenTV/App/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cc.itsa13c.LumenTV
+        PRODUCT_NAME: LumenTV
+        DISPLAY_NAME: LumenTV
+        INFOPLIST_FILE: LumenTV/App/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks"
+        SWIFT_EMIT_LOC_STRINGS: NO
+    scheme:
+      testTargets:
+        - LumenTVTests
+        - LumenTVUITests
+      gatherCoverageData: false
+
+  LumenTVTests:
+    type: bundle.unit-test
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: LumenTVTests
+    dependencies:
+      - target: LumenTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cc.itsa13c.LumenTVTests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/LumenTV.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/LumenTV"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+
+  LumenTVUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.0"
+    sources:
+      - path: LumenTVUITests
+    dependencies:
+      - target: LumenTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: cc.itsa13c.LumenTVUITests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: LumenTV

@@ -1,0 +1,162 @@
+name: CI (Build, Test & Screenshots)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-test-screenshot:
+    name: Build, Test & Capture Screenshots
+    runs-on: macos-26
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inspect Xcode & Simulators
+        run: |
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | grep -i "iphone" | head -n 30
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Select iOS 26 Simulator
+        id: sim
+        run: |
+          SIM_LINE=$(xcrun simctl list devices available | grep -E "iPhone.*\(.*\)" | grep -v "unavailable" | tail -n 1 || true)
+          UDID=$(python3 - << 'EOF'
+          import json, subprocess, sys
+          data = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]))
+          candidates = []
+          for runtime, devices in data.get("devices", {}).items():
+              if "iOS-26" in runtime or "iOS 26" in runtime:
+                  for d in devices:
+                      if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                          candidates.append((runtime, d["name"], d["udid"]))
+          if not candidates:
+              for runtime, devices in data.get("devices", {}).items():
+                  if "iOS" in runtime:
+                      for d in devices:
+                          if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                              candidates.append((runtime, d["name"], d["udid"]))
+          if not candidates:
+              sys.exit("No available iPhone simulator found")
+          # Prefer Pro or newest standard iPhone
+          preferred = [c for c in candidates if "Pro" in c[1] and "Max" not in c[1]]
+          chosen = (preferred or candidates)[-1]
+          print(f"{chosen[2]}|{chosen[1]}|{chosen[0]}")
+          EOF
+          )
+          SIM_UDID="${UDID%%|*}"
+          REST="${UDID#*|}"
+          SIM_NAME="${REST%%|*}"
+          SIM_RUNTIME="${REST#*|}"
+          echo "Selected simulator: $SIM_NAME ($SIM_UDID) on $SIM_RUNTIME"
+          echo "udid=$SIM_UDID" >> "$GITHUB_OUTPUT"
+          echo "name=$SIM_NAME" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+
+      - name: Run Unit Tests & UI Screenshot Tests
+        run: |
+          mkdir -p build
+          xcodebuild test \
+            -project LumenTV.xcodeproj \
+            -scheme LumenTV \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/TestResults.xcresult \
+            -only-testing:LumenTVTests \
+            -only-testing:LumenTVUITests
+
+      - name: Extract Screenshots
+        if: always()
+        run: |
+          if [ -d build/TestResults.xcresult ]; then
+            python3 scripts/extract_screenshots.py build/TestResults.xcresult build/screenshots
+          fi
+
+      - name: Upload Screenshots Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: build/screenshots/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Upload Test Result Bundle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: build/TestResults.xcresult
+          if-no-files-found: warn
+          retention-days: 14
+
+  build-unsigned-ipa:
+    name: Build Unsigned Generic iOS IPA
+    runs-on: macos-26
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode Project
+        run: xcodegen generate
+
+      - name: Build Unsigned Release (generic/platform=iOS)
+        run: |
+          xcodebuild build \
+            -project LumenTV.xcodeproj \
+            -scheme LumenTV \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedDataDevice \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            AD_HOC_CODE_SIGNING_ALLOWED=NO
+
+      - name: Verify Binary & Package Unsigned IPA
+        run: |
+          APP_PATH="build/DerivedDataDevice/Build/Products/Release-iphoneos/LumenTV.app"
+          test -d "$APP_PATH"
+          MIN_OS=$(/usr/libexec/PlistBuddy -c "Print :MinimumOSVersion" "$APP_PATH/Info.plist")
+          echo "MinimumOSVersion: $MIN_OS"
+          file "$APP_PATH/LumenTV"
+          lipo -info "$APP_PATH/LumenTV"
+          mkdir -p build/ipa/Payload
+          cp -R "$APP_PATH" build/ipa/Payload/
+          cd build/ipa
+          zip -qry ../LumenTV-ci-unsigned.ipa Payload
+          cd ..
+          shasum -a 256 LumenTV-ci-unsigned.ipa | tee LumenTV-ci-unsigned.ipa.sha256
+          ls -lh LumenTV-ci-unsigned.ipa
+
+      - name: Upload Unsigned IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: LumenTV-unsigned-ipa
+          path: |
+            build/LumenTV-ci-unsigned.ipa
+            build/LumenTV-ci-unsigned.ipa.sha256
+          retention-days: 30

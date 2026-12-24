@@ -1,0 +1,35 @@
+# Xcode / Build Artifacts
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+build/
+*.ipa
+*.app
+*.xcresult
+*.dSYM
+*.dSYM.zip
+xcuserdata/
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.perspectivev3
+!default.perspectivev3
+
+# SwiftPM
+.swiftpm/
+.build/
+
+# macOS / Editor
+.DS_Store
+*.swp
+*~
+.vscode/
+.idea/
+
+# CI Artifacts (local downloads)
+screenshots/
+artifacts/
+__pycache__/
+*.pyc
