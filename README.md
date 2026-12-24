@@ -13,7 +13,11 @@ A feature-rich, native **iOS 26 Liquid Glass** IPTV streamer built with SwiftUI,
 ### Playlists & IPTV Protocols
 - **M3U / M3U8**: Load from URL, import local `.m3u` / `.m3u8` files, or paste raw playlist text.
   - Supports `#EXTM3U` attributes (`url-tvg`, `x-tvg-url`, `refresh`), `#EXTINF` attributes (`tvg-id`, `tvg-name`, `tvg-logo`, `group-title`, `tvg-chno`, `catchup`, `catchup-days`), `#EXTGRP`, `#EXTVLCOPT:http-user-agent`/`http-referrer`, and pipe headers (`url|User-Agent=...&Referer=...`).
-- **Xtream Codes API**: Live account status & expiry, active/max connections, live categories/channels, VOD movies, auto-discovered XMLTV EPG, and Keychain-secured credentials.
+- **Xtream Codes API Login**:
+  - Dedicated **Xtream Login** flow with **Test Connection** account preview (Active status, expiry date, active/max connections, trial badge, allowed formats).
+  - **Smart Paste** from provider M3U URLs (`get.php?username=...&password=...`) to auto-fill server host, username, and password.
+  - Full sync of **Live TV**, **VOD Movies**, **Series & Episodes** (on-demand season/episode picker), and auto-discovered **XMLTV EPG**.
+  - **Stream format picker** (`.m3u8` recommended / `.ts` for VLC), custom **User-Agent**, **timeshift/catchup** URL builder, multi-account **Edit Login**, and **iOS Keychain** credential storage.
 - **Direct Stream Quick-Play**: Play any `.m3u8` / `.mp4` / HTTP stream URL on demand with optional custom User-Agent.
 - **Built-in Demo Pack**: Legal public test streams (Apple BipBop HLS, Mux, Blender Foundation Tears of Steel / Big Buck Bunny) paired with a sample EPG schedule.
 

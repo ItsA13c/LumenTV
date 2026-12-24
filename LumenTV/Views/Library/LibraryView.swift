@@ -5,6 +5,8 @@ struct LibraryView: View {
     @Environment(PlayerController.self) private var player
 
     @State private var showAddPlaylist = false
+    @State private var addPlaylistMode: AddPlaylistSheet.Mode = .xtream
+    @State private var editingXtream: Playlist?
     @State private var showQuickStream = false
     @State private var showSettings = false
     @State private var showVOD = false
@@ -20,9 +22,10 @@ struct LibraryView: View {
                         GlassEffectContainer(spacing: 10) {
                             HStack(spacing: 10) {
                                 Button {
+                                    addPlaylistMode = .xtream
                                     showAddPlaylist = true
                                 } label: {
-                                    Label("Add Source", systemImage: "plus.circle.fill")
+                                    Label("Xtream Login", systemImage: "server.rack")
                                         .font(.subheadline.weight(.bold))
                                         .frame(maxWidth: .infinity)
                                         .padding(.vertical, 6)
@@ -30,14 +33,26 @@ struct LibraryView: View {
                                 .buttonStyle(.glassProminent)
 
                                 Button {
-                                    showQuickStream = true
+                                    addPlaylistMode = .m3uURL
+                                    showAddPlaylist = true
                                 } label: {
-                                    Label("Play URL", systemImage: "link")
+                                    Label("M3U", systemImage: "plus.circle")
                                         .font(.subheadline.weight(.bold))
-                                        .frame(maxWidth: .infinity)
+                                        .padding(.horizontal, 6)
                                         .padding(.vertical, 6)
                                 }
                                 .buttonStyle(.glass)
+
+                                Button {
+                                    showQuickStream = true
+                                } label: {
+                                    Image(systemName: "link")
+                                        .font(.subheadline.weight(.bold))
+                                        .padding(.horizontal, 4)
+                                        .padding(.vertical, 6)
+                                }
+                                .buttonStyle(.glass)
+                                .accessibilityLabel("Play Direct URL")
                             }
                         }
                         .listRowBackground(Color.clear)
@@ -108,6 +123,28 @@ struct LibraryView: View {
                                             Label("Refresh", systemImage: "arrow.clockwise")
                                         }
                                         .tint(.blue)
+                                        if playlist.sourceType == .xtream {
+                                            Button {
+                                                editingXtream = playlist
+                                            } label: {
+                                                Label("Edit Login", systemImage: "person.badge.key")
+                                            }
+                                            .tint(.indigo)
+                                        }
+                                    }
+                                    .contextMenu {
+                                        Button("Refresh", systemImage: "arrow.clockwise") {
+                                            Task { await store.refreshPlaylist(playlist) }
+                                        }
+                                        if playlist.sourceType == .xtream {
+                                            Button("Edit Xtream Login", systemImage: "person.badge.key") {
+                                                editingXtream = playlist
+                                            }
+                                        }
+                                        Divider()
+                                        Button("Delete", systemImage: "trash", role: .destructive) {
+                                            store.deletePlaylist(playlist)
+                                        }
                                     }
                             }
                         }
@@ -139,7 +176,10 @@ struct LibraryView: View {
                 }
             }
             .sheet(isPresented: $showAddPlaylist) {
-                AddPlaylistSheet()
+                AddPlaylistSheet(initialMode: addPlaylistMode)
+            }
+            .sheet(item: $editingXtream) { playlist in
+                AddPlaylistSheet(initialMode: .xtream, editingPlaylist: playlist)
             }
             .sheet(isPresented: $showQuickStream) {
                 QuickStreamSheet()

@@ -447,14 +447,29 @@ final class AppStore {
         return true
     }
 
-    func addXtreamPlaylist(name: String, serverURL: String, username: String, password: String) async -> Bool {
+    func addXtreamPlaylist(
+        name: String,
+        serverURL: String,
+        username: String,
+        password: String,
+        outputFormat: String = "m3u8",
+        customUserAgent: String? = nil,
+        existingPlaylistID: UUID? = nil
+    ) async -> Bool {
         isSyncing = true
         syncStatusMessage = "Connecting to Xtream server..."
         defer { isSyncing = false; syncStatusMessage = nil }
 
         do {
-            let client = try XtreamClient(serverURLString: serverURL, username: username, password: password)
-            let playlistID = UUID()
+            let ua = customUserAgent?.nilIfEmpty ?? settings.customUserAgent
+            let client = try XtreamClient(
+                serverURLString: serverURL,
+                username: username,
+                password: password,
+                outputFormat: outputFormat,
+                userAgent: ua
+            )
+            let playlistID = existingPlaylistID ?? UUID()
             let result = try await client.sync(playlistID: playlistID)
 
             KeychainStore.save(password: password, for: playlistID.uuidString)
@@ -470,9 +485,16 @@ final class AppStore {
                 vodCount: result.vodItems.count,
                 groupCount: groupCount,
                 lastUpdated: Date(),
+                customUserAgent: customUserAgent?.nilIfEmpty,
                 autoRefreshHours: 24
             )
-            playlists.append(playlist)
+            if let existingIdx = playlists.firstIndex(where: { $0.id == playlistID }) {
+                playlists[existingIdx] = playlist
+                channels.removeAll { $0.playlistID == playlistID }
+                vodItems.removeAll { $0.playlistID == playlistID }
+            } else {
+                playlists.append(playlist)
+            }
             channels.append(contentsOf: result.channels)
             vodItems.append(contentsOf: result.vodItems)
             save()
@@ -544,7 +566,12 @@ final class AppStore {
             syncStatusMessage = "Syncing \(playlist.name)..."
             defer { isSyncing = false; syncStatusMessage = nil }
             do {
-                let client = try XtreamClient(serverURLString: info.serverURL, username: info.username, password: password)
+                let client = try XtreamClient(
+                    serverURLString: info.serverURL,
+                    username: info.username,
+                    password: password,
+                    userAgent: playlist.customUserAgent ?? settings.customUserAgent
+                )
                 let result = try await client.sync(playlistID: playlist.id)
                 channels.removeAll { $0.playlistID == playlist.id }
                 channels.append(contentsOf: result.channels)

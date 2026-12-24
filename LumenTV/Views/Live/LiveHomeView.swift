@@ -445,7 +445,7 @@ struct LiveHomeView: View {
                     Button {
                         showAddPlaylist = true
                     } label: {
-                        Label("Add Playlist or Xtream", systemImage: "plus.circle.fill")
+                        Label("Sign In with Xtream Codes", systemImage: "server.rack")
                             .font(.headline)
                             .frame(maxWidth: .infinity)
                             .padding(.vertical, 6)

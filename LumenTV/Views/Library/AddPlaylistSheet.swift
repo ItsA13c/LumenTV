@@ -6,14 +6,17 @@ struct AddPlaylistSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     enum Mode: String, CaseIterable, Identifiable {
+        case xtream = "Xtream Login"
         case m3uURL = "M3U URL"
-        case xtream = "Xtream"
         case paste = "Paste / File"
 
         var id: String { rawValue }
     }
 
-    @State private var mode: Mode = .m3uURL
+    var initialMode: Mode = .xtream
+    var editingPlaylist: Playlist? = nil
+
+    @State private var mode: Mode
     @State private var name = ""
     @State private var urlString = ""
     @State private var epgURLString = ""
@@ -23,6 +26,10 @@ struct AddPlaylistSheet: View {
     @State private var serverURL = ""
     @State private var username = ""
     @State private var password = ""
+    @State private var xtreamFormat = "m3u8"
+    @State private var m3uSmartPaste = ""
+    @State private var testedAccount: XtreamAccountInfo?
+    @State private var isTesting = false
 
     // Paste / File
     @State private var rawText = ""
@@ -30,26 +37,127 @@ struct AddPlaylistSheet: View {
     @State private var isSubmitting = false
     @State private var localError: String?
 
+    init(initialMode: Mode = .xtream, editingPlaylist: Playlist? = nil) {
+        self.initialMode = initialMode
+        self.editingPlaylist = editingPlaylist
+        _mode = State(initialValue: editingPlaylist != nil ? .xtream : initialMode)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    Picker("Source Type", selection: $mode) {
-                        ForEach(Mode.allCases) { m in
-                            Text(m.rawValue).tag(m)
+                if editingPlaylist == nil {
+                    Section {
+                        Picker("Source Type", selection: $mode) {
+                            ForEach(Mode.allCases) { m in
+                                Text(m.rawValue).tag(m)
+                            }
                         }
+                        .pickerStyle(.segmented)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                     }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
                 }
 
-                Section("Playlist Info") {
+                Section("Account / Playlist Name") {
                     TextField("Name (optional)", text: $name)
                         .textInputAutocapitalization(.words)
                 }
 
                 switch mode {
+                case .xtream:
+                    Section {
+                        TextField("http://server.example.com:8080", text: $serverURL)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .onChange(of: serverURL) { _, _ in testedAccount = nil }
+                        TextField("Username", text: $username)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .onChange(of: username) { _, _ in testedAccount = nil }
+                        SecureField("Password", text: $password)
+                            .onChange(of: password) { _, _ in testedAccount = nil }
+                    } header: {
+                        Text("Xtream Codes Login")
+                    } footer: {
+                        Text("Credentials are stored securely in your device's iOS Keychain.")
+                    }
+
+                    Section("Quick Fill from M3U Link") {
+                        HStack {
+                            TextField("Paste get.php?username=...&password=...", text: $m3uSmartPaste)
+                                .font(.caption)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                            Button("Parse") {
+                                parseSmartPaste()
+                            }
+                            .font(.caption.weight(.bold))
+                            .disabled(m3uSmartPaste.trimmingCharacters(in: .whitespaces).isEmpty)
+                        }
+                    }
+
+                    Section("Stream Options") {
+                        Picker("Live Stream Format", selection: $xtreamFormat) {
+                            Text("HLS (.m3u8) — Recommended").tag("m3u8")
+                            Text("MPEG-TS (.ts) — Best w/ VLC").tag("ts")
+                        }
+                        TextField("Custom User-Agent (optional)", text: $userAgent)
+                            .font(.caption)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                    }
+
+                    Section {
+                        Button {
+                            Task { await testXtreamLogin() }
+                        } label: {
+                            HStack {
+                                Label("Test Connection", systemImage: "antenna.radiowaves.left.and.right")
+                                Spacer()
+                                if isTesting {
+                                    ProgressView().controlSize(.small)
+                                } else if testedAccount != nil {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(.green)
+                                }
+                            }
+                        }
+                        .disabled(isTesting || !canSubmit)
+
+                        if let acct = testedAccount {
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack {
+                                    Label(acct.isActive ? "Account Active" : (acct.status ?? "Unknown"), systemImage: acct.isActive ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(acct.isActive ? .green : .orange)
+                                    Spacer()
+                                    if acct.isTrial {
+                                        Text("TRIAL")
+                                            .font(.caption2.weight(.bold))
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(.orange.opacity(0.2), in: Capsule())
+                                            .foregroundStyle(.orange)
+                                    }
+                                }
+                                HStack(spacing: 14) {
+                                    Text("Expires: \(acct.formattedExpiry)")
+                                    Text("Connections: \(acct.activeConnections)/\(acct.maxConnections)")
+                                }
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                if !acct.allowedOutputFormats.isEmpty {
+                                    Text("Formats: \(acct.allowedOutputFormats.joined(separator: ", "))")
+                                        .font(.caption2)
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                            .padding(.vertical, 4)
+                        }
+                    }
+
                 case .m3uURL:
                     Section("M3U / M3U8 Feed") {
                         TextField("https://example.com/playlist.m3u8", text: $urlString)
@@ -63,17 +171,6 @@ struct AddPlaylistSheet: View {
                         TextField("Custom User-Agent (optional)", text: $userAgent)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
-                    }
-                case .xtream:
-                    Section("Xtream Codes Server") {
-                        TextField("http://server.example.com:8080", text: $serverURL)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        TextField("Username", text: $username)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                        SecureField("Password", text: $password)
                     }
                 case .paste:
                     Section("Import Local File") {
@@ -105,7 +202,7 @@ struct AddPlaylistSheet: View {
                             if isSubmitting {
                                 ProgressView()
                             } else {
-                                Text(mode == .xtream ? "Connect & Sync" : "Import Playlist")
+                                Text(editingPlaylist != nil ? "Save & Re-Sync" : (mode == .xtream ? "Sign In & Sync" : "Import Playlist"))
                                     .font(.headline)
                             }
                             Spacer()
@@ -113,17 +210,31 @@ struct AddPlaylistSheet: View {
                     }
                     .disabled(isSubmitting || !canSubmit)
 
-                    Button("Load Built-in Demo Pack", systemImage: "sparkles.tv") {
-                        store.loadDemoPack()
-                        dismiss()
+                    if editingPlaylist == nil {
+                        Button("Load Built-in Demo Pack", systemImage: "sparkles.tv") {
+                            store.loadDemoPack()
+                            dismiss()
+                        }
                     }
                 }
             }
-            .navigationTitle("Add Source")
+            .navigationTitle(editingPlaylist != nil ? "Edit Xtream Login" : "Add Source")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Cancel") { dismiss() }
+                }
+            }
+            .onAppear {
+                if let p = editingPlaylist {
+                    name = p.name
+                    serverURL = p.xtreamInfo?.serverURL ?? p.urlString ?? ""
+                    username = p.xtreamInfo?.username ?? ""
+                    password = KeychainStore.load(for: p.id.uuidString) ?? ""
+                    userAgent = p.customUserAgent ?? ""
+                    if let firstFmt = p.xtreamInfo?.allowedOutputFormats.first {
+                        xtreamFormat = p.xtreamInfo?.allowedOutputFormats.contains("m3u8") == true ? "m3u8" : firstFmt
+                    }
                 }
             }
             .fileImporter(
@@ -154,8 +265,42 @@ struct AddPlaylistSheet: View {
     private var canSubmit: Bool {
         switch mode {
         case .m3uURL: return !urlString.trimmingCharacters(in: .whitespaces).isEmpty
-        case .xtream: return !serverURL.isEmpty && !username.isEmpty && !password.isEmpty
+        case .xtream: return !serverURL.trimmingCharacters(in: .whitespaces).isEmpty && !username.trimmingCharacters(in: .whitespaces).isEmpty && !password.isEmpty
         case .paste: return !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+
+    private func parseSmartPaste() {
+        localError = nil
+        guard let creds = XtreamClient.parseCredentials(fromM3UURL: m3uSmartPaste) else {
+            localError = "Could not find username & password query parameters in that link."
+            return
+        }
+        serverURL = creds.serverURL
+        username = creds.username
+        password = creds.password
+        testedAccount = nil
+        m3uSmartPaste = ""
+        store.showToast("Filled Xtream credentials", systemImage: "checkmark.circle.fill")
+    }
+
+    private func testXtreamLogin() async {
+        localError = nil
+        testedAccount = nil
+        isTesting = true
+        defer { isTesting = false }
+
+        do {
+            let client = try XtreamClient(
+                serverURLString: serverURL,
+                username: username,
+                password: password,
+                outputFormat: xtreamFormat,
+                userAgent: userAgent.nilIfEmpty ?? store.settings.customUserAgent
+            )
+            testedAccount = try await client.testConnection()
+        } catch {
+            localError = error.localizedDescription
         }
     }
 
@@ -169,7 +314,15 @@ struct AddPlaylistSheet: View {
         case .m3uURL:
             ok = await store.addM3UFromURL(name: name, urlString: urlString, epgURLString: epgURLString, customUserAgent: userAgent)
         case .xtream:
-            ok = await store.addXtreamPlaylist(name: name, serverURL: serverURL, username: username, password: password)
+            ok = await store.addXtreamPlaylist(
+                name: name,
+                serverURL: serverURL,
+                username: username,
+                password: password,
+                outputFormat: xtreamFormat,
+                customUserAgent: userAgent,
+                existingPlaylistID: editingPlaylist?.id
+            )
         case .paste:
             ok = await store.addM3UFromText(name: name, content: rawText, sourceType: .m3uText, epgURLString: epgURLString)
         }

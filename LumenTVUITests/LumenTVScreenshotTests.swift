@@ -49,12 +49,12 @@ final class LumenTVScreenshotTests: XCTestCase {
             sleep(1)
         }
 
-        // Open Add Source sheet from Library
-        let addSourceBtn = app.buttons["Add Source"]
+        // Open Xtream Login sheet from Library
+        let addSourceBtn = app.buttons["Xtream Login"]
         if addSourceBtn.waitForExistence(timeout: 3) {
             addSourceBtn.tap()
             sleep(1)
-            attachScreenshot(name: "07_add_playlist")
+            attachScreenshot(name: "07_xtream_login")
             let cancelBtn = app.buttons["Cancel"]
             if cancelBtn.exists { cancelBtn.tap() }
             sleep(1)
