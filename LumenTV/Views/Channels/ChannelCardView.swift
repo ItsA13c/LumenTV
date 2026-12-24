@@ -63,21 +63,25 @@ struct ChannelCardView: View {
                         }
                     }
 
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         LiveBadge(compact: true)
-                        if channel.supportsCatchup {
-                            Text("CATCHUP")
+                        if let days = channel.catchupDays, days > 0 {
+                            Text("\(days)d DVR")
                                 .font(.system(size: 8.5, weight: .bold, design: .rounded))
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .fixedSize()
                                 .padding(.horizontal, 5)
                                 .padding(.vertical, 2)
                                 .background(Color.primary.opacity(0.08), in: Capsule())
                         }
                         Spacer(minLength: 0)
                         if let program = currentProgram {
-                            Text("\(program.minutesRemaining())m left")
+                            Text("\(program.minutesRemaining())m")
                                 .font(.caption2.monospacedDigit())
                                 .foregroundStyle(.secondary)
+                                .lineLimit(1)
+                                .fixedSize()
                         }
                     }
                 }

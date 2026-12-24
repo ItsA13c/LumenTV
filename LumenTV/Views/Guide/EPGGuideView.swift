@@ -12,7 +12,7 @@ struct EPGGuideView: View {
     private let pixelsPerMinute: CGFloat = 3.2
     private let totalHours = 12
     private let rowHeight: CGFloat = 68
-    private let channelColWidth: CGFloat = 126
+    private let channelColWidth: CGFloat = 134
 
     struct SelectedProgram: Identifiable {
         var id: String { program.id }
@@ -90,6 +90,7 @@ struct EPGGuideView: View {
                                                         .font(.caption.weight(.bold))
                                                         .foregroundStyle(.primary)
                                                         .lineLimit(2)
+                                                        .minimumScaleFactor(0.85)
                                                     if let num = channel.channelNumber {
                                                         Text("CH \(num)")
                                                             .font(.caption2.monospacedDigit())

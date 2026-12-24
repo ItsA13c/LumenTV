@@ -24,11 +24,16 @@ struct LibraryView: View {
                                 addPlaylistMode = .xtream
                                 showAddPlaylist = true
                             } label: {
-                                Label("Xtream Login", systemImage: "server.rack")
-                                    .font(.headline)
-                                    .lineLimit(1)
-                                    .frame(maxWidth: .infinity)
-                                    .padding(.vertical, 8)
+                                HStack(spacing: 8) {
+                                    Image(systemName: "server.rack")
+                                        .font(.headline.weight(.semibold))
+                                    Text("Xtream Login")
+                                        .font(.headline)
+                                        .lineLimit(1)
+                                }
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 8)
                             }
                             .buttonStyle(.glassProminent)
 

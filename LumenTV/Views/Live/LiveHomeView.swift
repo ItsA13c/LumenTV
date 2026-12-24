@@ -308,9 +308,10 @@ struct LiveHomeView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             GlassEffectContainer(spacing: 10) {
                 HStack(spacing: 10) {
-                    statPill(value: "\(store.visibleChannels.count)", label: "Channels", symbol: "tv")
-                    statPill(value: "\(store.allGroups.count)", label: "Groups", symbol: "folder")
-                    statPill(value: "\(store.playlists.filter(\.isEnabled).count)", label: "Sources", symbol: "server.rack")
+                    let srcCount = store.playlists.filter(\.isEnabled).count
+                    statPill(value: "\(store.visibleChannels.count)", label: store.visibleChannels.count == 1 ? "Channel" : "Channels", symbol: "tv")
+                    statPill(value: "\(store.allGroups.count)", label: store.allGroups.count == 1 ? "Group" : "Groups", symbol: "folder")
+                    statPill(value: "\(srcCount)", label: srcCount == 1 ? "Source" : "Sources", symbol: "server.rack")
                     statPill(value: "\(store.epgByChannel.count)", label: "EPG Feeds", symbol: "calendar")
                     if !store.vodItems.isEmpty {
                         statPill(value: "\(store.vodItems.count)", label: "VOD", symbol: "film")

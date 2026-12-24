@@ -134,7 +134,7 @@ struct FullPlayerView: View {
                             stats: player.stats,
                             urlString: player.currentChannel?.streamURL.absoluteString ?? player.currentVOD?.streamURL.absoluteString
                         )
-                        .padding(.top, 92)
+                        .padding(.top, 118)
                         .padding(.trailing, 18)
                     }
                     Spacer()
@@ -177,77 +177,80 @@ struct FullPlayerView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 12) {
-            Button {
-                player.isFullScreenPresented = false
-                dismiss()
-            } label: {
-                Image(systemName: "chevron.down")
-                    .font(.headline.weight(.bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 40, height: 40)
-            }
-            .buttonStyle(.glass)
-            .accessibilityLabel("Minimize Player")
-
-            VStack(alignment: .leading, spacing: 2) {
-                HStack(spacing: 6) {
-                    if player.currentChannel != nil {
-                        LiveBadge(compact: true)
-                    }
-                    Text(player.activeTitle)
-                        .font(.headline.weight(.bold))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Button {
+                    player.isFullScreenPresented = false
+                    dismiss()
+                } label: {
+                    Image(systemName: "chevron.down")
+                        .font(.subheadline.weight(.bold))
                         .foregroundStyle(.white)
-                        .lineLimit(1)
+                        .frame(width: 36, height: 36)
                 }
+                .buttonStyle(.glass)
+                .accessibilityLabel("Minimize Player")
+
+                Spacer()
+
+                GlassEffectContainer(spacing: 8) {
+                    HStack(spacing: 6) {
+                        if let ch = player.currentChannel {
+                            Button {
+                                store.toggleFavorite(ch)
+                            } label: {
+                                Image(systemName: store.isFavorite(ch) ? "star.fill" : "star")
+                                    .foregroundStyle(store.isFavorite(ch) ? .yellow : .white)
+                                    .frame(width: 34, height: 34)
+                            }
+                            .buttonStyle(.glass)
+                            .accessibilityLabel("Favorite channel")
+                        }
+
+                        Button {
+                            withAnimation(.snappy) { showStats.toggle() }
+                        } label: {
+                            Image(systemName: "info.circle")
+                                .foregroundStyle(showStats ? store.settings.accentTheme.color : .white)
+                                .frame(width: 34, height: 34)
+                        }
+                        .buttonStyle(.glass)
+                        .accessibilityLabel("Stream Telemetry")
+
+                        AirPlayButton()
+                            .frame(width: 36, height: 36)
+                            .glassEffect(.regular.interactive(), in: .circle)
+
+                        if let pip = pipController, pip.isPictureInPicturePossible {
+                            Button {
+                                pip.startPictureInPicture()
+                            } label: {
+                                Image(systemName: "pip.enter")
+                                    .foregroundStyle(.white)
+                                    .frame(width: 34, height: 34)
+                            }
+                            .buttonStyle(.glass)
+                            .accessibilityLabel("Picture in Picture")
+                        }
+                    }
+                }
+            }
+
+            HStack(spacing: 8) {
+                if player.currentChannel != nil {
+                    LiveBadge(compact: true)
+                }
+                Text(player.activeTitle)
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.white)
+                    .lineLimit(1)
+                Spacer()
                 Text(player.activeSubtitle)
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.78))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.75))
                     .lineLimit(1)
             }
-
-            Spacer()
-
-            GlassEffectContainer(spacing: 8) {
-                HStack(spacing: 8) {
-                    if let ch = player.currentChannel {
-                        Button {
-                            store.toggleFavorite(ch)
-                        } label: {
-                            Image(systemName: store.isFavorite(ch) ? "star.fill" : "star")
-                                .foregroundStyle(store.isFavorite(ch) ? .yellow : .white)
-                                .frame(width: 34, height: 34)
-                        }
-                        .buttonStyle(.glass)
-                    }
-
-                    Button {
-                        withAnimation(.snappy) { showStats.toggle() }
-                    } label: {
-                        Image(systemName: "info.circle")
-                            .foregroundStyle(showStats ? store.settings.accentTheme.color : .white)
-                            .frame(width: 34, height: 34)
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityLabel("Stream Telemetry")
-
-                    AirPlayButton()
-                        .frame(width: 38, height: 38)
-                        .glassEffect(.regular.interactive(), in: .circle)
-
-                    if let pip = pipController, pip.isPictureInPicturePossible {
-                        Button {
-                            pip.startPictureInPicture()
-                        } label: {
-                            Image(systemName: "pip.enter")
-                                .foregroundStyle(.white)
-                                .frame(width: 34, height: 34)
-                        }
-                        .buttonStyle(.glass)
-                        .accessibilityLabel("Picture in Picture")
-                    }
-                }
-            }
+            .padding(.horizontal, 4)
         }
     }
 
@@ -359,69 +362,71 @@ struct FullPlayerView: View {
             }
 
             // Bottom Action Bar
-            ScrollView(.horizontal, showsIndicators: false) {
-                GlassEffectContainer(spacing: 10) {
-                    HStack(spacing: 10) {
-                        if player.currentChannel != nil {
-                            Button {
-                                showDrawer = true
-                            } label: {
-                                Label("Channels", systemImage: "list.bullet")
-                                    .font(.caption.weight(.bold))
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 4)
-                            }
-                            .buttonStyle(.glass)
-                        }
-
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    if player.currentChannel != nil {
                         Button {
-                            player.toggleMute()
+                            showDrawer = true
                         } label: {
-                            Label(player.isMuted ? "Unmute" : "Mute", systemImage: player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                            Label("Guide", systemImage: "list.bullet")
                                 .font(.caption.weight(.bold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 4)
+                                .lineLimit(1)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 6)
                         }
                         .buttonStyle(.glass)
+                    }
 
-                        Button {
-                            player.cycleAspectMode()
-                        } label: {
-                            Label(player.aspectMode.rawValue, systemImage: "aspectratio")
-                                .font(.caption.weight(.bold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 4)
-                        }
-                        .buttonStyle(.glass)
+                    Button {
+                        player.toggleMute()
+                    } label: {
+                        Image(systemName: player.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .frame(width: 36, height: 32)
+                    }
+                    .buttonStyle(.glass)
+                    .accessibilityLabel(player.isMuted ? "Unmute" : "Mute")
 
-                        Button {
-                            showTracks = true
-                        } label: {
-                            Label("Audio / CC", systemImage: "captions.bubble")
-                                .font(.caption.weight(.bold))
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 4)
-                        }
-                        .buttonStyle(.glass)
+                    Button {
+                        player.cycleAspectMode()
+                    } label: {
+                        Label(player.aspectMode.rawValue, systemImage: "aspectratio")
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.glass)
 
-                        if let url = player.currentChannel?.streamURL ?? player.currentVOD?.streamURL {
-                            Menu {
-                                ForEach(ExternalPlayer.allCases.filter { $0 != .builtIn }) { ext in
-                                    Button(ext.shortName, systemImage: ext.symbolName) {
-                                        if let deepLink = ext.buildURL(for: url, title: player.activeTitle) {
-                                            openURL(deepLink)
-                                        }
+                    Button {
+                        showTracks = true
+                    } label: {
+                        Label("CC", systemImage: "captions.bubble")
+                            .font(.caption.weight(.bold))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 6)
+                    }
+                    .buttonStyle(.glass)
+
+                    if let url = player.currentChannel?.streamURL ?? player.currentVOD?.streamURL {
+                        Menu {
+                            ForEach(ExternalPlayer.allCases.filter { $0 != .builtIn }) { ext in
+                                Button(ext.shortName, systemImage: ext.symbolName) {
+                                    if let deepLink = ext.buildURL(for: url, title: player.activeTitle) {
+                                        openURL(deepLink)
                                     }
                                 }
-                            } label: {
-                                Label("Open In...", systemImage: "arrow.up.forward.app")
-                                    .font(.caption.weight(.bold))
-                                    .foregroundStyle(.white)
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
                             }
-                            .glassEffect(.regular.interactive(), in: .capsule)
+                        } label: {
+                            Image(systemName: "arrow.up.forward.app")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.white)
+                                .frame(width: 40, height: 36)
                         }
+                        .glassEffect(.regular.interactive(), in: .capsule)
+                        .accessibilityLabel("Open in External Player")
                     }
                 }
             }
@@ -432,20 +437,31 @@ struct FullPlayerView: View {
         let colors = LumenPalette.gradient(for: player.activeTitle)
         return ZStack {
             LinearGradient(
-                colors: [Color.black, colors[0].opacity(0.65), colors[1].opacity(0.45), Color.black],
+                colors: [Color.black, colors[0].opacity(0.68), colors[1].opacity(0.45), Color.black],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
             .ignoresSafeArea()
 
-            VStack(spacing: 14) {
-                if let ch = player.currentChannel {
-                    ChannelLogoView(channel: ch, size: 88, cornerRadius: 22)
-                }
+            Circle()
+                .fill(colors[1].opacity(0.28))
+                .frame(width: 300, height: 300)
+                .blur(radius: 80)
+                .offset(x: -70, y: -120)
+
+            Circle()
+                .fill(colors[0].opacity(0.32))
+                .frame(width: 280, height: 280)
+                .blur(radius: 85)
+                .offset(x: 90, y: 110)
+
+            VStack {
+                Spacer()
                 Text("1080p60 • HDR • Adaptive HLS")
                     .font(.caption.weight(.bold).monospaced())
-                    .foregroundStyle(.white.opacity(0.65))
+                    .foregroundStyle(.white.opacity(0.55))
                     .tracking(1.1)
+                    .padding(.bottom, 180)
             }
         }
     }
